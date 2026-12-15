@@ -13,6 +13,7 @@ import decode from '@audio/decode-wav';
 import mp3, { StreamEncoder } from '@audio/encode-mp3';
 import alac from '@audio/encode-alac';
 import flac from '@audio/encode-flac';
+import encode from '@audio/encode'
 
 const { writeMeta: writeMp3Meta } = require('@audio/encode-mp3/meta');
 const { writeMeta: writeFlacMeta } = require('@audio/encode-flac/meta');
@@ -43,9 +44,6 @@ enum BitRates {
   GREAT = 320
 }
 
-/* TODO: Implement the @audio/encode family to programatically download files of particular format (will take longer, that's fine).
- * This will require a query parameter. Valid formats should be 160-256kbps mp3, 320kbps mp3, FLAC, and ALAC.
- */
 // TODO: download from archive if necessary
 audio.get('/:songId/download', verifyJwt, async (req: Request<{ songId: string }>, res: Response) => {
   const ERROR_ON_THE_DOWNLOAD_MESSAGE = 'Error on the download. Please contact the system administrator.';
@@ -118,26 +116,32 @@ audio.get('/:songId/download', verifyJwt, async (req: Request<{ songId: string }
   }
 
   const tagsObject = JSON.parse(readFileSync(tagsDest).toString());
-  const metaInput = {
-    meta: tagsObject
-  }
 
   let encoder;
   let fileEnd: 'mp3' | 'flac' | 'm4a';
   const channels = 2;
+  let fullSong: Uint8Array;
 
   switch (format) {
     case AudioFormats.MP3:
-      encoder = await mp3({ sampleRate, channels, bitrate: parseFloat(bitRate!.toString()) });
+      fullSong = await encode.mp3(channelData, { sampleRate, channels, bitrate: parseFloat(bitRate!.toString()), meta: tagsObject });
       fileEnd = 'mp3';
+      res.contentType('audio/mpeg');
       break;
     case AudioFormats.ALAC:
       encoder = await alac({ sampleRate, channels, bitDepth: 24, meta: tagsObject });
+      const song = encoder.encode(channelData);
+      const tail = await encoder.flush();
+      fullSong = new Uint8Array(song.length + tail.length);
+      fullSong.set(song);
+      fullSong.set(tail);
       fileEnd = 'm4a';
+      res.contentType('audio/mp4');
       break;
     case AudioFormats.FLAC:
-      encoder = await flac({ sampleRate, channels, bitDepth: 24, compression: 3 });
+      fullSong = await encode.flac(channelData, { sampleRate, channels, bitDepth: 24, compression: 5, meta: tagsObject});
       fileEnd = 'flac';
+      res.contentType('audio/flac');
       break;
     default: 
       console.error(`No process for the format '${format}'`);
@@ -146,56 +150,9 @@ audio.get('/:songId/download', verifyJwt, async (req: Request<{ songId: string }
   }
 
   const downloadAudioDest = path.resolve(`${downloadsFolder}/${downloadId}/download.${fileEnd}`);
-  const song = encoder.encode(channelData);
-  const tail = await encoder.flush();
-  let head = null;
-  
-  if (format !== AudioFormats.ALAC) {
-    if (!(encoder as StreamEncoder).head) {
-      encoder.free();
-      console.error('Error decoding the wav file: for some reason the head function is missing from the encoder.');
-
-    }
-
-    head = (encoder as StreamEncoder).head!() ?? new Uint8Array(0);
-  }
-
-  let fullSong = new Uint8Array((head ? head.length : 0) + song.length + tail.length);
-  if (head) {
-    fullSong.set(head);
-  }
-  fullSong.set(song);
-  fullSong.set(tail);
-
-  switch (format) {
-    case AudioFormats.MP3:
-      fullSong = writeMp3Meta(fullSong, metaInput);
-      res.contentType('audio/mpeg');
-      break;
-    case AudioFormats.FLAC:
-      fullSong = writeFlacMeta(fullSong, metaInput);
-      res.contentType('audio/flac');
-      break;
-    case AudioFormats.ALAC:
-      res.contentType('audio/mp4');
-      break;
-    default:
-      console.error('Error encoding the tags: how did it make it this far?');
-      res.status(500).send(ERROR_ON_THE_DOWNLOAD_MESSAGE);
-      return;
-  }
-
   writeFileSync(downloadAudioDest, Buffer.from(fullSong.buffer));
   console.info(`✅ Tags for ${downloadId} saved to audio file. Sending to ${req.ip}!`);
   res.download(downloadAudioDest);
-
-  // const id3UpdateResult = id3.update(JSON.parse(readFileSync(tagsDest).toString()), rawAudioDest)
-
-  // if (id3UpdateResult === true) {
-  // } else {
-  //   console.error(`Error adding tags to file (Download ID: ${downloadId}): ${id3UpdateResult.message}`)
-  //   res.status(500).send(ERROR_ON_THE_DOWNLOAD_MESSAGE);
-  // }
 });
 
 /**
