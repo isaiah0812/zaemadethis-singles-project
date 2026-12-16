@@ -43,9 +43,6 @@ enum BitRates {
   GREAT = 320
 }
 
-/* TODO: Implement the @audio/encode family to programatically download files of particular format (will take longer, that's fine).
- * This will require a query parameter. Valid formats should be 160-256kbps mp3, 320kbps mp3, FLAC, and ALAC.
- */
 // TODO: download from archive if necessary
 audio.get('/:songId/download', verifyJwt, async (req: Request<{ songId: string }>, res: Response) => {
   const ERROR_ON_THE_DOWNLOAD_MESSAGE = 'Error on the download. Please contact the system administrator.';

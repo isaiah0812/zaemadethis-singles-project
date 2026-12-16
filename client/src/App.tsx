@@ -5,14 +5,37 @@ import TimeSeeker from './components/timeSeeker';
 import VolumeSlider from './components/volumeSlider';
 import PaymentModal from './components/payment';
 
+interface AudioFormat {
+  key: string;
+  title: string;
+  bitrates: boolean;
+} 
 function App() {
   const [ song, setSong ] = useState<HTMLAudioElement | null>(null);
   const [ payment, togglePayment ] = useState<boolean>(false);
   const [ download, toggleDownloadPrompt ] = useState<boolean>(false);
   const [ instructions, toggleInstructions ] = useState<boolean>(false);
   const [ downloadId, setDownloadId ] = useState<string>('');
+  const [ selectedFormat, setSelectedFormat ] = useState<AudioFormat | undefined>(undefined);
 
   const tokenStorageName = 'token';
+  const audioFormats: AudioFormat[] = [
+    {
+      key: 'mp3',
+      title: 'MP3 - Smallest File Size',
+      bitrates: true
+    },
+    {
+      key: 'flac',
+      title: 'FLAC - Lossless Audio; Best for Listening on Windows/Linux Computer or Android Phone',
+      bitrates: false
+    },
+    {
+      key: 'alac',
+      title: 'ALAC - Lossless Audio; Best for Listening on Apple Devices (Macbooks, iPhones, iMac, etc.)',
+      bitrates: false
+    }
+  ]
 
   const openPayment = () => togglePayment(true);
   const closePayment = () => togglePayment(false);
@@ -101,10 +124,22 @@ function App() {
       {download && (
         <div className="modal-overlay" onClick={handleCloseDownloadModal}>
           <div className="modal">
-            <h3>Do you want to download this song?</h3>
+            <h3>Select Your Download Format</h3>
+            <select onChange={(e) => {
+              if (e.target.value) {
+                setSelectedFormat(JSON.parse(e.target.value));
+              } else {
+                setSelectedFormat(undefined);
+              }
+            }}>
+              <option value={undefined}>Select One...</option>
+              {...audioFormats.map(format =>
+                <option key={format.key} value={JSON.stringify(format)}>{format.title}</option>
+              )}
+            </select>
             <div className="button-group">
-              <button onClick={() => toggleDownloadPrompt(false)} className="button">No</button>
-              <button onClick={downloadSong} className="button confirm">Yes</button>
+              <button onClick={() => toggleDownloadPrompt(false)} className="button">Cancel</button>
+              <button onClick={downloadSong} className="button confirm">Download</button>
             </div>
           </div>
         </div>
