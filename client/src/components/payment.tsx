@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from "react";
 import { loadStripe } from "@stripe/stripe-js";
 import { CheckoutElementsProvider, useCheckoutElements, ContactDetailsElement, PaymentElement } from "@stripe/react-stripe-js/checkout";
 import './styles/payment.css';
+import Button from './button';
 
 type PaymentProps = {
   close: () => any;
@@ -70,11 +71,11 @@ export default function PaymentModal({ close }: PaymentProps) {
           <h1 className="title">PAY WHAT YOU WANT</h1>
           <input id="price-input" type='number' placeholder="0.00" value={price} onChange={handlePriceChange} />
           <div className="button-group">
-            <button className="button" onClick={() => {
+            <Button onClick={() => {
               setState(null);
               close();
-            }}>Cancel</button>
-            <button className="button confirm" onClick={handleSelection}>Next</button>
+            }}>Cancel</Button>
+            <Button confirm onClick={handleSelection}>Next</Button>
           </div>
         </div>
       )}
@@ -241,14 +242,14 @@ function Checkout({ cancel, free }: CheckoutProps) {
         </>
       )}
       <div className="button-group">
-        <button className="button" onClick={cancel}>Cancel</button>
-        <button className="button confirm" disabled={!checkoutState.checkout.canConfirm || isSubmitting} type="submit" onClick={handlePayment}>
+        <Button onClick={cancel}>Cancel</Button>
+        <Button confirm disabled={!checkoutState.checkout.canConfirm || isSubmitting} submit onClick={handlePayment}>
           {isSubmitting ? (
             <div className="spinner"></div>
           ) : (
             `Pay ${checkoutState.checkout.total.total.amount} now`
           )}
-        </button>
+        </Button>
       </div>
     </form>
   );

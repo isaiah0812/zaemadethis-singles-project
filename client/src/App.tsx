@@ -4,6 +4,7 @@ import DownloadButton from './components/downloadButton';
 import TimeSeeker from './components/timeSeeker';
 import VolumeSlider from './components/volumeSlider';
 import PaymentModal from './components/payment';
+import Button from './components/button';
 
 interface AudioFormat {
   key: string;
@@ -193,8 +194,8 @@ function App() {
               </>
             )}
             <div className="button-group">
-              <button onClick={() => toggleDownloadPrompt(false)} className="button">Cancel</button>
-              <button onClick={downloadSong} className="button confirm" disabled={selectedFormat === undefined || (selectedFormat.bitrates && selectedBitRate === undefined)}>Download</button>
+              <Button onClick={() => toggleDownloadPrompt(false)}>Cancel</Button>
+              <Button onClick={downloadSong} confirm disabled={selectedFormat === undefined || (selectedFormat.bitrates && selectedBitRate === undefined)}>Download</Button>
             </div>
           </div>
         </div>
