@@ -9,7 +9,14 @@ interface AudioFormat {
   key: string;
   title: string;
   bitrates: boolean;
-} 
+}
+
+interface BitRate {
+  key: string;
+  title: string;
+  value: number;
+}
+
 function App() {
   const [ song, setSong ] = useState<HTMLAudioElement | null>(null);
   const [ payment, togglePayment ] = useState<boolean>(false);
@@ -17,6 +24,7 @@ function App() {
   const [ instructions, toggleInstructions ] = useState<boolean>(false);
   const [ downloadId, setDownloadId ] = useState<string>('');
   const [ selectedFormat, setSelectedFormat ] = useState<AudioFormat | undefined>(undefined);
+  const [ selectedBitRate, setSelecetedBitRate ] = useState<BitRate | undefined>(undefined);
 
   const tokenStorageName = 'token';
   const audioFormats: AudioFormat[] = [
@@ -35,15 +43,43 @@ function App() {
       title: 'ALAC - Lossless Audio; Best for Listening on Apple Devices (Macbooks, iPhones, iMac, etc.)',
       bitrates: false
     }
-  ]
+  ];
+
+  const bitRates: BitRate[] = [
+    {
+      key: 'low',
+      title: '160kbps - Lowest Quality, Smallest File Size',
+      value: 160
+    },
+    {
+      key: 'normal',
+      title: '192kbps - Normal Quality, Smaller File Size',
+      value: 192
+    },
+    {
+      key: 'good',
+      title: '256kbps - Good Quality, Larger File Size, Same as this website\'s streaming',
+      value: 256
+    },
+    {
+      key: 'great',
+      title: '320kbps - Great Quality, Largest File Size That Is Not Lossy',
+      value: 320
+    }
+  ];
 
   const openPayment = () => togglePayment(true);
   const closePayment = () => togglePayment(false);
   const downloadSong = () => {
+    if (!selectedFormat || (selectedFormat.bitrates && !selectedBitRate)) {
+      console.error('No Format selected.');
+      return;
+    }
+
     const headers = new Headers();
     headers.append('Authorization', `Bearer ${window.sessionStorage.getItem(tokenStorageName)}`);
     
-    fetch(`http://localhost:8080/audio/${downloadId}/download?format=flac`, { headers })
+    fetch(`http://localhost:8080/audio/${downloadId}/download?format=${selectedFormat.key}${selectedFormat?.bitrates ? `&bitRate=${selectedBitRate!.value}` : ''}`, { headers })
       .then(res => res.blob())
       .then(blob => {
         toggleDownloadPrompt(false);
@@ -126,20 +162,39 @@ function App() {
           <div className="modal">
             <h3>Select Your Download Format</h3>
             <select onChange={(e) => {
+              console.log(e.target.value);
               if (e.target.value) {
                 setSelectedFormat(JSON.parse(e.target.value));
               } else {
                 setSelectedFormat(undefined);
               }
             }}>
-              <option value={undefined}>Select One...</option>
+              <option value="">Select One...</option>
               {...audioFormats.map(format =>
                 <option key={format.key} value={JSON.stringify(format)}>{format.title}</option>
               )}
             </select>
+            {selectedFormat && selectedFormat.key === 'mp3' && (
+              <>
+                <h3>Select Your Bit Rate</h3>
+                <select onChange={(e) => {
+                  console.log(e.target.value);
+                  if (e.target.value) {
+                    setSelecetedBitRate(JSON.parse(e.target.value));
+                  } else {
+                    setSelecetedBitRate(undefined);
+                  }
+                }}>
+                  <option value="">Select One...</option>
+                  {...bitRates.map(rate =>
+                    <option key={rate.key} value={JSON.stringify(rate)}>{rate.title}</option>
+                  )}
+                </select>
+              </>
+            )}
             <div className="button-group">
               <button onClick={() => toggleDownloadPrompt(false)} className="button">Cancel</button>
-              <button onClick={downloadSong} className="button confirm">Download</button>
+              <button onClick={downloadSong} className="button confirm" disabled={selectedFormat === undefined || (selectedFormat.bitrates && selectedBitRate === undefined)}>Download</button>
             </div>
           </div>
         </div>
