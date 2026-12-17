@@ -26,6 +26,7 @@ function App() {
   const [ downloadId, setDownloadId ] = useState<string>('');
   const [ selectedFormat, setSelectedFormat ] = useState<AudioFormat | undefined>(undefined);
   const [ selectedBitRate, setSelecetedBitRate ] = useState<BitRate | undefined>(undefined);
+  const [ isDownloading, toggleDownloading ] = useState<boolean>(false);
 
   const tokenStorageName = 'token';
   const audioFormats: AudioFormat[] = [
@@ -72,8 +73,10 @@ function App() {
   const openPayment = () => togglePayment(true);
   const closePayment = () => togglePayment(false);
   const downloadSong = () => {
+    toggleDownloading(true);
     if (!selectedFormat || (selectedFormat.bitrates && !selectedBitRate)) {
       console.error('No Format selected.');
+      toggleDownloading(false);
       return;
     }
 
@@ -94,8 +97,12 @@ function App() {
         link.remove();
         window.URL.revokeObjectURL(file);
         toggleInstructions(true);
+        toggleDownloading(false);
       })
-      .catch(e => console.error(e));
+      .catch(e => {
+        console.error(e)
+        toggleDownloading(false);
+      });
   }
 
   const handleCloseDownloadModal = (event: any) => {
@@ -195,7 +202,14 @@ function App() {
             )}
             <div className="button-group">
               <Button onClick={() => toggleDownloadPrompt(false)}>Cancel</Button>
-              <Button onClick={downloadSong} confirm disabled={selectedFormat === undefined || (selectedFormat.bitrates && selectedBitRate === undefined)}>Download</Button>
+              <Button
+                onClick={downloadSong}
+                confirm
+                disabled={selectedFormat === undefined || (selectedFormat.bitrates && selectedBitRate === undefined) || isDownloading}
+                loading={isDownloading}
+              >
+                Download
+              </Button>
             </div>
           </div>
         </div>

@@ -243,12 +243,8 @@ function Checkout({ cancel, free }: CheckoutProps) {
       )}
       <div className="button-group">
         <Button onClick={cancel}>Cancel</Button>
-        <Button confirm disabled={!checkoutState.checkout.canConfirm || isSubmitting} submit onClick={handlePayment}>
-          {isSubmitting ? (
-            <div className="spinner"></div>
-          ) : (
-            `Pay ${checkoutState.checkout.total.total.amount} now`
-          )}
+        <Button confirm disabled={!checkoutState.checkout.canConfirm || isSubmitting} submit onClick={handlePayment} loading={isSubmitting}>
+          {checkoutState.checkout.total.total.amount !== '$0.00' ? `Pay ${checkoutState.checkout.total.total.amount} now` : `Confirm`}
         </Button>
       </div>
     </form>
