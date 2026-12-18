@@ -3,6 +3,7 @@ import { loadStripe } from "@stripe/stripe-js";
 import { CheckoutElementsProvider, useCheckoutElements, ContactDetailsElement, PaymentElement } from "@stripe/react-stripe-js/checkout";
 import './styles/payment.css';
 import Button from './button';
+import Loading from "./loading";
 
 type PaymentProps = {
   close: () => any;
@@ -16,6 +17,7 @@ export default function PaymentModal({ close }: PaymentProps) {
   const [ price, setPrice ] = useState<string>('0.00');
   const [ state, setState ] = useState<PaymentState>('selection');
   const [ clientSecret, setClientSecret ] = useState<string>('');
+  const [ isLoadingCheckout, setLoadingCheckout ] = useState<boolean>(false);
 
   const handleClose = (event: any) => {
     event.preventDefault();
@@ -41,6 +43,7 @@ export default function PaymentModal({ close }: PaymentProps) {
   };
 
   const handleSelection = () => {
+    setLoadingCheckout(true);
     const headers = {
       'Content-Type': 'application/json'
     };
@@ -61,6 +64,7 @@ export default function PaymentModal({ close }: PaymentProps) {
       .then(data => {
         setClientSecret(data);
         setState('checkout');
+        setLoadingCheckout(false);
       });
   };
 
@@ -74,8 +78,8 @@ export default function PaymentModal({ close }: PaymentProps) {
             <Button onClick={() => {
               setState(null);
               close();
-            }}>Cancel</Button>
-            <Button confirm onClick={handleSelection}>Next</Button>
+            }}>CANCEL</Button>
+            <Button confirm onClick={handleSelection} loading={isLoadingCheckout} disabled={isLoadingCheckout}>NEXT</Button>
           </div>
         </div>
       )}
@@ -199,13 +203,14 @@ function Checkout({ cancel, free }: CheckoutProps) {
 
   if (checkoutState.type === 'loading') {
     return (
-      <div>Loading...</div>
+      <div className="modal"><Loading /></div>
     )
   }
 
   if (checkoutState.type === 'error') {
+    console.error(checkoutState.error.message);
     return (
-      <div>Error: {checkoutState.error.message}</div>
+      <div className="modal">Error: {checkoutState.error.message}</div>
     )
   }
 
@@ -228,11 +233,11 @@ function Checkout({ cancel, free }: CheckoutProps) {
 
   return (
     <form className="modal">
-      <h4>Contact Details</h4>
+      <h4>CONTACT INFORMATION</h4>
       <ContactDetailsElement />
       {!free && (
         <>
-          <h4>Payment</h4>
+          <h4>PAYMENT INFORMATION</h4>
           <PaymentElement id="payment-element" options={{
             layout: {
               type: 'tabs',
@@ -244,7 +249,7 @@ function Checkout({ cancel, free }: CheckoutProps) {
       <div className="button-group">
         <Button onClick={cancel}>Cancel</Button>
         <Button confirm disabled={!checkoutState.checkout.canConfirm || isSubmitting} submit onClick={handlePayment} loading={isSubmitting}>
-          {checkoutState.checkout.total.total.amount !== '$0.00' ? `Pay ${checkoutState.checkout.total.total.amount} now` : `Confirm`}
+          {checkoutState.checkout.total.total.amount !== '$0.00' ? `PAY NOW` : `CONFIRM`}
         </Button>
       </div>
     </form>

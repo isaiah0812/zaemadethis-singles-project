@@ -201,14 +201,14 @@ function App() {
               </>
             )}
             <div className="button-group">
-              <Button onClick={() => toggleDownloadPrompt(false)}>Cancel</Button>
+              <Button onClick={() => toggleDownloadPrompt(false)}>CANCEL</Button>
               <Button
                 onClick={downloadSong}
                 confirm
                 disabled={selectedFormat === undefined || (selectedFormat.bitrates && selectedBitRate === undefined) || isDownloading}
                 loading={isDownloading}
               >
-                Download
+                DOWNLOAD
               </Button>
             </div>
           </div>
