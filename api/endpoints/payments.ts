@@ -4,6 +4,7 @@ import { getCurrentFiles } from './audio';
 import { current_id } from '../tools/utils';
 import jwt from 'jsonwebtoken';
 import 'dotenv/config';
+import { email } from '../config/email';
 
 const payments = express();
 
@@ -83,7 +84,7 @@ payments.get('/verify-payment/:session_id', async (req: Request<VerifyPaymentPar
 
 payments.post('/send-link-email', express.raw({type: 'application/json'}), async (req: Request, res: Response) => {
   const signature = req.headers['stripe-signature'];
-  // TODO: send the email with nodemailer
+
   try {
     const notification = stripe.parseEventNotification(
       req.body,
@@ -91,7 +92,35 @@ payments.post('/send-link-email', express.raw({type: 'application/json'}), async
       webhookSecret
     )
 
-    console.info(notification);
+    if (notification.type === 'v1.checkout.session.completed') {
+      const session = await notification.fetchRelatedObject();
+
+      if (session.customer_details?.email) {
+        email.sendMail({
+          from: 'Isaiah Bullard <zae@zaemadethis.com>', // TODO: change this to whatever the no-reply email is going to be
+          to: session.customer_details?.email,
+          subject: 'Your Download from zaemadethis.com!',
+          html: `
+<p>Hey!</p>
+
+<p>You purchased a song from zaemadethis.com, and now it's in your email. Isn't that exciting?!</p>
+
+<p>Use the link below to access your download whenever you would like.</p>
+
+<a href="http://localhost:3000?session_id=${session.id}&song_id=${current_id}">http://localhost:3000?session_id=${session.id}&song_id=${current_id}</a>
+
+<p>Thank you for supporting me!</p>
+
+<p>Zae</p>
+` // TODO: update the body with a footer and more formatting for better spam protections
+        }).then((info) => {
+          console.info(`📨 Link Email sent to ${session.customer_details?.email}! Message ID: ${info.messageId}`);
+        }).catch(e => console.error(`❌ Error sending email to ${session.customer_details?.email}: ${e}`));
+      } else {
+        console.warn(`⚠️ Not email attached to checkout session, so an email was not sent. Session ID: ${session.id}`)
+      }
+    }
+
   } catch (e: any) {
     console.error(`Webhook signature verifcation failed.`, e.message)
     return res.status(400).send();

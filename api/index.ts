@@ -10,6 +10,7 @@ import './config/stripe';
 import './config/multer';
 import { getCurrentId } from './tools/utils';
 import jwt from 'jsonwebtoken';
+import { email } from './config/email';
 
 // Express config
 const app = express();
@@ -31,6 +32,13 @@ app.listen(8080, async () => {
   console.info('Getting storage bucket...');
   initBucket();
   console.info(`🪣 Bucket retrieved (name: ${bucket.name})`);
+
+  if (await email.verify()) {
+    console.info('📫 Email connection ready to go!');
+  } else {
+    console.error('❌ Error connecting to the email service. Shutting down.');
+    return;
+  }
   
   await getCurrentId();
   console.info('Server ready to go! 👌');
