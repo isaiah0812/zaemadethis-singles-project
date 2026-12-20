@@ -14,7 +14,7 @@ import jwt from 'jsonwebtoken';
 // Express config
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(/^(?!\/payments\/send\-link\-email).*$/, express.json()); // filtered because the webhook cannot use this middleware
 
 app.use('/audio', audio);
 app.use ('/payments', payments);

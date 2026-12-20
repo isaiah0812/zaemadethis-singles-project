@@ -35,6 +35,16 @@ Copy the result and add the `JWT_SECRET` variable to your environment.
 JWT_SECRET=<your-value-here>
 ```
 
+#### STRIPE_WEBHOOK_SECRET
+
+Refer to [Stripe Event Mocking](#stripe-event-mocking) for instructions on how to retrieve this key.
+
+```plaintext
+# .env
+
+STRIPE_WEBHOOK_SECRET=whsec_...
+```
+
 ### Run with NPM
 
 ```bash
@@ -55,4 +65,23 @@ docker compose up --build -w
 
 ```bash
 docker compose up --build
+```
+
+### Stripe Event Mocking
+
+Stripe has a way to test the webhook endpoint (`/payments/send-link-email`) with their [CLI](https://docs.stripe.com/cli). For some reason installation never worked on my Windows PC using `irm` or `npm`, so I have found that `npx` works just fine.
+
+```bash
+# Run this to log in, and follow the prompts to select the stripe account for testing.
+npx @stripe/cli login
+
+# Run this to begin the event listener locally
+npx @stripe/cli listen --all-thin --forward-to localhost:8080/payments/send-link-email
+# Ready! You are using Stripe API Version [2018-11-08]. Your webhook signing secret is whsec_...
+
+# Copy the "webhook signing secret", and add it to your environment variables as STRIPE_WEBHOOK_SECRET
+export STRIPE_WEBHOOKS_SECRET=whsec_...
+
+# Trigger the event that triggers the endpoint in a separate terminal (or just download a song in the client).
+npx @stripe/cli trigger checkout.session.completed
 ```

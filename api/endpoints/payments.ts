@@ -7,6 +7,8 @@ import 'dotenv/config';
 
 const payments = express();
 
+const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET ?? "";
+
 interface StartPaymentRequest {
   price: number;
 }
@@ -78,5 +80,23 @@ payments.get('/verify-payment/:session_id', async (req: Request<VerifyPaymentPar
 
   res.send(message);
 });
+
+payments.post('/send-link-email', express.raw({type: 'application/json'}), async (req: Request, res: Response) => {
+  const signature = req.headers['stripe-signature'];
+  // TODO: send the email with nodemailer
+  try {
+    const notification = stripe.parseEventNotification(
+      req.body,
+      signature as string,
+      webhookSecret
+    )
+
+    console.info(notification);
+  } catch (e: any) {
+    console.error(`Webhook signature verifcation failed.`, e.message)
+    return res.status(400).send();
+  }
+  res.send();
+})
 
 export default payments;
