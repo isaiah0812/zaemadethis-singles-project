@@ -76,7 +76,7 @@ Stripe has a way to test the webhook endpoint (`/payments/send-link-email`) with
 npx @stripe/cli login
 
 # Run this to begin the event listener locally
-npx @stripe/cli listen --all-thin --forward-to localhost:8080/payments/send-link-email
+npx @stripe/cli listen --events v1.checkout.session.completed --forward-to localhost:8080/payments/send-link-email
 # Ready! You are using Stripe API Version [2018-11-08]. Your webhook signing secret is whsec_...
 
 # Copy the "webhook signing secret", and add it to your environment variables as STRIPE_WEBHOOK_SECRET

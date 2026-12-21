@@ -4,9 +4,9 @@ import { bucket, downloadsFolder, archivePrepFolder } from '../config/gcs';
 import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { v4 as uuid } from 'uuid';
 import { upload, RequestFile } from '../config/multer';
-import { create as createTarball } from 'tar';
+import { create as createTarball, extract as unzipTarball } from 'tar';
 import os from 'node:os';
-import { setCurrentId } from '../tools/utils';
+import { current_id, setCurrentId } from '../tools/utils';
 import { verifyJwt } from '../tools/middleware';
 import decode from '@audio/decode-wav';
 import mp3 from '@audio/encode-mp3';
@@ -15,7 +15,27 @@ import encode from '@audio/encode'
 
 const audio = express();
 
-export const getCurrentFiles = () => bucket.getFiles({ prefix: 'current' })
+const ARCHIVE_NOT_FOUND = 'ARCHIVE NOT FOUND'
+const RAW_FILE_NAME = 'raw';
+const STREAM_FILE_NAME = 'stream';
+const TAGS_FILE_NAME = 'tags';
+const COVER_FILE_NAME = 'cover';
+const ARCHIVE_FILE_NAME = 'archive';
+
+type ArchiveFileNames = typeof TAGS_FILE_NAME | typeof STREAM_FILE_NAME | typeof COVER_FILE_NAME | typeof RAW_FILE_NAME;
+
+export const getCurrentFiles = () => bucket.getFiles({ prefix: 'current' });
+const getArchivedPackage = async (id: string, destination: string) => {
+  const file = bucket.file(`archive/${id}.tgz`);
+  
+  if (!(await file.exists())[0]) {
+    console.log('TROUBLE');
+    throw new Error(ARCHIVE_NOT_FOUND);
+  }
+
+  return file.download({destination});
+};
+// const getArchivedPackage = (id: string, destination: string) => bucket.file(`archive/${id}.tgz`).download({ destination });
 
 audio.get('/stream', async (req: Request, res: Response) => {
   res.contentType('audio/mpeg');
@@ -76,29 +96,49 @@ audio.get('/:songId/download', verifyJwt, async (req: Request<{ songId: string }
 
   const downloadId = uuid();
   console.info(`Download initialized by ${req.ip}! (Download ID: ${downloadId})`);
-  const currentDownloadFolder = `${downloadsFolder}/${downloadId}`;
+  const downloadArchiveFolder = `${downloadsFolder}/${songId}`;
 
   if (!existsSync(downloadsFolder)) {
     mkdirSync(downloadsFolder);
     console.warn(`⚠️ Downloads folder was deleted. It has been re-created...`);
   }
 
-  mkdirSync(currentDownloadFolder);
-  
-  const [ current ] = await getCurrentFiles();
-  const id = current[0]?.name.split('.')[0];
-  console.info(`📥 Song ${id} downloaded for download id ${downloadId}`)
+  if (!existsSync(downloadArchiveFolder)) {
+    mkdirSync(downloadArchiveFolder);
+    console.info(`Created download archive for ${songId}.`);
+  }
 
-  const rawAudioCloudFile = current.find(f => f.name.endsWith('wav'));
-  const tagsFile = current.find(f => f.name.endsWith('json'));
+  const rawAudioDest = path.resolve(`${downloadsFolder}/${songId}/${RAW_FILE_NAME}.wav`);
+  const tagsDest = path.resolve(`${downloadsFolder}/${songId}/${TAGS_FILE_NAME}.json`);
 
-  const rawAudioDest = path.resolve(`${downloadsFolder}/${downloadId}/raw.wav`);
-  const tagsDest = path.resolve(`${downloadsFolder}/${downloadId}/tags.json`);
+  if (songId === current_id) {
+    const [ current ] = await getCurrentFiles();
 
-  await Promise.all([
-    rawAudioCloudFile?.download({ destination: rawAudioDest }),
-    tagsFile?.download({ destination: tagsDest })
-  ]).then(() => console.info(`🤝 Song and tags saved to ${rawAudioDest} and ${tagsDest}, respectively for download ${downloadId}.`));
+    const rawAudioCloudFile = current.find(f => f.name.endsWith('wav'));
+    const tagsFile = current.find(f => f.name.endsWith('json'));
+
+    await Promise.all([
+      rawAudioCloudFile?.download({ destination: rawAudioDest }),
+      tagsFile?.download({ destination: tagsDest })
+    ]).then(() => console.info(`🤝 Song and tags saved to ${rawAudioDest} and ${tagsDest}, respectively for download ${downloadId}.`));
+  } else {
+    try {
+      const archiveDestination = `${downloadArchiveFolder}/${ARCHIVE_FILE_NAME}.tgz`;
+      await getArchivedPackage(songId, archiveDestination);
+      
+      await unzipTarball({ file: archiveDestination, cwd: downloadArchiveFolder }, [ `${RAW_FILE_NAME}.wav`, `${TAGS_FILE_NAME}.json` ]);
+    } catch (e: any) {
+      // TODO: `e.message.contains()` doesn't work for everything. Change this.
+      if (e.message.contains(ARCHIVE_NOT_FOUND)) {
+        console.warn(`⚠ Archive for song ID ${songId} not found.`);
+        res.status(404).send(`Files for song ${songId} not found.`);
+      } else {
+        res.status(500).send();
+      }
+
+      return;
+    }
+  }
 
   const rawAudioLocalFile = readFileSync(rawAudioDest);
   const { channelData, sampleRate } = decode(rawAudioLocalFile.buffer);
@@ -143,7 +183,7 @@ audio.get('/:songId/download', verifyJwt, async (req: Request<{ songId: string }
       return;
   }
 
-  const downloadAudioDest = path.resolve(`${downloadsFolder}/${downloadId}/download.${fileEnd}`);
+  const downloadAudioDest = path.resolve(`${downloadArchiveFolder}/download.${fileEnd}`);
   writeFileSync(downloadAudioDest, Buffer.from(fullSong.buffer));
   console.info(`✅ Tags for ${downloadId} saved to audio file. Sending to ${req.ip}!`);
   res.download(downloadAudioDest);
@@ -232,12 +272,12 @@ ${currentFiles.map(f => `- ${f.name}`).join('\n')}`)
     const splitName = fileName.split('.');
     const fileEnding = splitName[splitName.length - 1] ?? 'no ending';
 
-    const getTarName = (ending: string): 'tags' | 'stream' | 'cover' | 'raw' => {
+    const getTarName = (ending: string): ArchiveFileNames => {
       switch (ending.toLowerCase()) {
-        case 'json': return 'tags';
-        case 'mp3': return 'stream';
-        case 'png': return 'cover';
-        case 'wav': return 'raw';
+        case 'json': return TAGS_FILE_NAME;
+        case 'mp3': return STREAM_FILE_NAME;
+        case 'png': return COVER_FILE_NAME;
+        case 'wav': return RAW_FILE_NAME;
         default: {
           console.error(`File ending ${ending} not valid. Cannot archive.`);
           throw new Error(`File ending ${ending} not valid.`);
