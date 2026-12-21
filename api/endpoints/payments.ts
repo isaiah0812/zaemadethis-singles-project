@@ -1,6 +1,5 @@
 import express, { Request, Response } from 'express';
 import { stripe } from '../config/stripe';
-import { getCurrentFiles } from './audio';
 import { current_id } from '../tools/utils';
 import jwt from 'jsonwebtoken';
 import 'dotenv/config';

@@ -9,7 +9,6 @@ import payments from './endpoints/payments';
 import './config/stripe';
 import './config/multer';
 import { getCurrentId } from './tools/utils';
-import jwt from 'jsonwebtoken';
 import { email } from './config/email';
 
 // Express config

@@ -3,21 +3,15 @@ import path from 'node:path';
 import { bucket, downloadsFolder, archivePrepFolder } from '../config/gcs';
 import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { v4 as uuid } from 'uuid';
-import id3 from 'node-id3';
 import { upload, RequestFile } from '../config/multer';
 import { create as createTarball } from 'tar';
 import os from 'node:os';
 import { setCurrentId } from '../tools/utils';
 import { verifyJwt } from '../tools/middleware';
 import decode from '@audio/decode-wav';
-import mp3, { StreamEncoder } from '@audio/encode-mp3';
+import mp3 from '@audio/encode-mp3';
 import alac from '@audio/encode-alac';
-import flac from '@audio/encode-flac';
 import encode from '@audio/encode'
-
-const { writeMeta: writeMp3Meta } = require('@audio/encode-mp3/meta');
-const { writeMeta: writeFlacMeta } = require('@audio/encode-flac/meta');
-const { writeMeta: writeM4aMeta } = require('@audio/encode-mp4/meta');
 
 const audio = express();
 
