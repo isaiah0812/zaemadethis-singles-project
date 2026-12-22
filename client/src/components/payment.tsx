@@ -55,8 +55,7 @@ export default function PaymentModal({ close }: PaymentProps) {
     const options: RequestInit = {
       method: 'POST',
       body: JSON.stringify(body),
-      headers,
-      // credentials: 'include'
+      headers
     };
 
     fetch('http://localhost:8080/payments/start-payment', options)
@@ -215,8 +214,6 @@ function Checkout({ cancel, free }: CheckoutProps) {
   }
 
   const handlePayment = async () => {
-    console.log('Submitting!');
-
     const { checkout } = checkoutState;
     setIsSubmitting(true);
 

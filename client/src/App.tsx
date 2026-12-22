@@ -170,7 +170,6 @@ function App() {
           <div className="modal">
             <h3>Select Your Download Format</h3>
             <select onChange={(e) => {
-              console.log(e.target.value);
               if (e.target.value) {
                 setSelectedFormat(JSON.parse(e.target.value));
               } else {
@@ -186,7 +185,6 @@ function App() {
               <>
                 <h3>Select Your Bit Rate</h3>
                 <select onChange={(e) => {
-                  console.log(e.target.value);
                   if (e.target.value) {
                     setSelecetedBitRate(JSON.parse(e.target.value));
                   } else {

@@ -29,13 +29,11 @@ const getArchivedPackage = async (id: string, destination: string) => {
   const file = bucket.file(`archive/${id}.tgz`);
   
   if (!(await file.exists())[0]) {
-    console.log('TROUBLE');
     throw new Error(ARCHIVE_NOT_FOUND);
   }
 
   return file.download({destination});
 };
-// const getArchivedPackage = (id: string, destination: string) => bucket.file(`archive/${id}.tgz`).download({ destination });
 
 audio.get('/stream', async (req: Request, res: Response) => {
   res.contentType('audio/mpeg');

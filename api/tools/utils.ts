@@ -13,7 +13,7 @@ export const getCurrentId = async () => {
     current_id = currentFiles[0]?.name.match(/^[^.]+/)![0].split('/')[1] ?? null;
   }
 
-  console.log(`✔ Current Song ID: ${current_id}`);
+  console.info(`✔ Current Song ID: ${current_id}`);
 };
 
 export const setCurrentId = (new_id: string) => current_id = new_id;
