@@ -6,12 +6,13 @@ import { v4 as uuid } from 'uuid';
 import { upload, RequestFile } from '../config/multer';
 import { create as createTarball, extract as unzipTarball } from 'tar';
 import os from 'node:os';
-import { current_id, setCurrentId } from '../tools/utils';
+import { current_id, MulterFile, setCurrentId } from '../tools/utils';
 import { verifyJwt } from '../tools/middleware';
 import decode from '@audio/decode-wav';
 import mp3 from '@audio/encode-mp3';
 import alac from '@audio/encode-alac';
 import encode from '@audio/encode'
+import { validateSave } from '../middleware/audio';
 
 const audio = express();
 
@@ -311,53 +312,30 @@ ${currentFiles.map(f => `- ${f.name}`).join('\n')}`)
 audio.post(
   '/save',
   upload.fields([{ name: 'audio', maxCount: 1 }, { name: 'cover', maxCount: 1 }, { name: 'tags', maxCount: 1 }]),
+  validateSave,
   async (req: Request, res: Response) => {
-    // Error out if the files don't show up
-    if (!req.files || Array.isArray(req.files)) {
-      console.info('Request:', req);
-      console.error(`Request files isn't an array for some reason: ${req.files ? JSON.stringify(req.files, null, 2) : req.files} `);
-      res.status(500).send('Server error. Check logs.');
-      return;
-    }
+    const { audio: audios, cover: covers, tags: tagForms } = req.files as { [fieldName: string]: MulterFile[] };
 
-    const { audio: audios, cover: covers, tags: tagForms } = req.files;
-    
-    // Form validation
-    if (!audios || !audios[0]) {
-      res.status(400).send('audio field required');
-      return;
-    }
-
-    if (!covers || !covers[0]) {
-      res.status(400).send('covers field required');
-      return;
-    }
-
-    if (!tagForms || !tagForms[0]) {
-      res.status(400).send('tags field required');
-      return;
-    }
-
-    const audio = audios[0];
-    const cover = covers[0];
-    const tagForm = tagForms[0];
-
-    if (audio.mimetype.toLowerCase() !== 'audio/wav') {
-      res.status(400).send('audio file must be wav file');
-      return;
-    }
+    const audio = audios![0];
+    const cover = covers![0];
+    const tagForm = tagForms![0];
 
     const id = uuid();
     console.info(`New save:
   id: ${id}
-  audio size: ${audio.size}
-  cover size: ${cover.size}
-  tags size: ${tagForm.size}`);
+  audio size: ${audio!.size}
+  cover size: ${cover!.size}
+  tags size: ${tagForm!.size}`);
     
     try {
       // TODO: make this whole thing asynchronous
-      await archivePast()
-      await saveToCurrent(id, audio, cover, tagForm)
+      await archivePast();
+      await saveToCurrent(
+        id,
+        audio as MulterFile,
+        cover as MulterFile,
+        tagForm as MulterFile
+      );
 
       res.status(201).send(id)
     } catch(e: any) {

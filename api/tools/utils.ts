@@ -17,3 +17,5 @@ export const getCurrentId = async () => {
 };
 
 export const setCurrentId = (new_id: string) => current_id = new_id;
+
+export type MulterFile = Express.Multer.File
