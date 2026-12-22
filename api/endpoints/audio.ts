@@ -189,7 +189,7 @@ audio.get('/:songId/download', verifyJwt, async (req: Request<{ songId: string }
 });
 
 /**
- * Saves files to GCS. Run it last.
+ * Convert the audio file to an MP3 and saves files to GCS. Run it last.
  * 
  * @param id The ID of the song
  * @param audio the song's audio file
@@ -204,26 +204,8 @@ const saveToCurrent = async (id: string, audio: RequestFile, cover: RequestFile,
   if (channelData.length !== 2) {
     throw new Error('Error decoding the wav file: one of the stereo channels is missing.');
   }
-
-  const encoder = await mp3({ sampleRate, channels: 2, bitrate: 256 });
-  const song = encoder.encode(channelData);
-  const tail = encoder.flush();
   
-  if (!encoder.head) {
-    encoder.free();
-    throw new Error('Error decoding the wav file: for some reason the head function is missing from the encoder.');
-  }
-  
-  const head = encoder.head() ?? new Uint8Array(0);
-
-  if (head.length === 0) {
-    console.warn('Head of file empty. Continuing...');
-  }
-
-  const fullSong = new Uint8Array(head.length + song.length + tail.length);
-  fullSong.set(head);
-  fullSong.set(song);
-  fullSong.set(tail);
+  const fullSong = await encode.mp3(channelData, { sampleRate, channels: 2, bitrate: 256 });
   console.info('🔀 Audio file converted to mp3 for streaming!');
   
   console.info(`New song to be published to \`current/${id}.<json/mp3/wav/png>\` in GCP`);
@@ -236,7 +218,6 @@ const saveToCurrent = async (id: string, audio: RequestFile, cover: RequestFile,
   ]).then(() => {
     setCurrentId(id);
     console.info(`✅ Files for ${id} published into current directory.`);
-    encoder.free();
   });
 };
 
