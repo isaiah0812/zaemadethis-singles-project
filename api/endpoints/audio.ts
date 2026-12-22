@@ -9,14 +9,15 @@ import os from 'node:os';
 import { current_id, MulterFile, setCurrentId } from '../tools/utils';
 import { verifyJwt } from '../tools/middleware';
 import decode from '@audio/decode-wav';
-import mp3 from '@audio/encode-mp3';
-import alac from '@audio/encode-alac';
+import alac from '@audio/encode-alac';  // Keeping this because it does the ALAC encoding properly, and @audio/encode doesn't have support for it as of 1.13.0
 import encode from '@audio/encode'
-import { validateSave } from '../middleware/audio';
+import { validateDownload, validateSave } from '../middleware/audio';
 
 const audio = express();
 
 const ARCHIVE_NOT_FOUND = 'ARCHIVE NOT FOUND'
+const ERROR_ON_THE_DOWNLOAD_MESSAGE = 'Error on the download. Please contact the system administrator.';
+
 const RAW_FILE_NAME = 'raw';
 const STREAM_FILE_NAME = 'stream';
 const TAGS_FILE_NAME = 'tags';
@@ -44,22 +45,59 @@ audio.get('/stream', async (req: Request, res: Response) => {
     ?.download({ destination: dest }).then(() => createReadStream(dest).pipe(res));
 });
 
-enum AudioFormats {
+export enum AudioFormats {
   MP3 = 'mp3',
   FLAC = 'flac',
   ALAC = 'alac'
 }
 
-enum BitRates {
+export enum BitRates {
   LOW = 160,
   NORMAL = 192,
   GOOD = 256,
   GREAT = 320
 }
 
+const convertRawFile = async (rawAudioPath: string, tagsPath: string, format: AudioFormats, bitRate?: BitRates) => {
+  const rawAudioLocalFile = readFileSync(rawAudioPath);
+  const { channelData, sampleRate } = decode(rawAudioLocalFile.buffer);
+
+  if (channelData.length !== 2) {
+    console.error('Error decoding the wav file: one of the stereo channels is missing.')
+    throw new Error(ERROR_ON_THE_DOWNLOAD_MESSAGE);
+  }
+
+  const tagsObject = JSON.parse(readFileSync(tagsPath).toString());
+
+  const channels = 2;
+  let fullSong: Uint8Array;
+
+  switch (format) {
+    case AudioFormats.MP3:
+      fullSong = await encode.mp3(channelData, { sampleRate, channels, bitrate: bitRate!, meta: tagsObject });
+      break;
+    case AudioFormats.ALAC:
+      const encoder = await alac({ sampleRate, channels, bitDepth: 24, meta: tagsObject });
+      const song = encoder.encode(channelData);
+      const tail = await encoder.flush();
+      fullSong = new Uint8Array(song.length + tail.length);
+      fullSong.set(song);
+      fullSong.set(tail);
+      encoder.free();
+      break;
+    case AudioFormats.FLAC:
+      fullSong = await encode.flac(channelData, { sampleRate, channels, bitDepth: 24, compression: 5, meta: tagsObject});
+      break;
+    default: 
+      console.error(`No process for the format '${format}'`);
+      throw new Error(ERROR_ON_THE_DOWNLOAD_MESSAGE);
+  }
+
+  return fullSong;
+}
+
 // TODO: download from archive if necessary
-audio.get('/:songId/download', verifyJwt, async (req: Request<{ songId: string }>, res: Response) => {
-  const ERROR_ON_THE_DOWNLOAD_MESSAGE = 'Error on the download. Please contact the system administrator.';
+audio.get('/:songId/download', verifyJwt, validateDownload, async (req: Request<{ songId: string }>, res: Response) => {
 
   // Validation
   const { songId } = req.params;
@@ -69,29 +107,6 @@ audio.get('/:songId/download', verifyJwt, async (req: Request<{ songId: string }
   }
 
   const { format, bitRate } = req.query;
-
-  if (!format) {
-    res.status(400).send('format required');
-    return;
-  }
-
-  if (!Object.values(AudioFormats).includes(format.toString().toLowerCase() as AudioFormats)) {
-    res.status(400).send('invalid format');
-    return;
-  }
-
-  if (format === AudioFormats.MP3) {
-    if (!bitRate) {
-      res.status(400).send('bitRate required when format is mp3');
-      return;
-    }
-  
-    if (!Object.values(BitRates).includes(parseFloat(bitRate!.toString()))) {
-      res.status(400).send('invalid bitRate');
-      return;
-    }
-  }
-
 
   const downloadId = uuid();
   console.info(`Download initialized by ${req.ip}! (Download ID: ${downloadId})`);
@@ -139,46 +154,31 @@ audio.get('/:songId/download', verifyJwt, async (req: Request<{ songId: string }
     }
   }
 
-  const rawAudioLocalFile = readFileSync(rawAudioDest);
-  const { channelData, sampleRate } = decode(rawAudioLocalFile.buffer);
-
-  if (channelData.length !== 2) {
-    console.error('Error decoding the wav file: one of the stereo channels is missing.')
-    res.status(500).send(ERROR_ON_THE_DOWNLOAD_MESSAGE);
+  let fileEnd: 'mp3' | 'flac' | 'm4a';
+  let fullSong;
+  try {
+    fullSong = await convertRawFile(rawAudioDest, tagsDest, format as AudioFormats, bitRate ? parseFloat(bitRate.toString()) as BitRates : undefined);
+  } catch (e: any) {
+    res.status(500).send(e.message);
     return;
   }
 
-  const tagsObject = JSON.parse(readFileSync(tagsDest).toString());
-
-  let encoder;
-  let fileEnd: 'mp3' | 'flac' | 'm4a';
-  const channels = 2;
-  let fullSong: Uint8Array;
-
   switch (format) {
     case AudioFormats.MP3:
-      fullSong = await encode.mp3(channelData, { sampleRate, channels, bitrate: parseFloat(bitRate!.toString()), meta: tagsObject });
       fileEnd = 'mp3';
       res.contentType('audio/mpeg');
       break;
     case AudioFormats.ALAC:
-      encoder = await alac({ sampleRate, channels, bitDepth: 24, meta: tagsObject });
-      const song = encoder.encode(channelData);
-      const tail = await encoder.flush();
-      fullSong = new Uint8Array(song.length + tail.length);
-      fullSong.set(song);
-      fullSong.set(tail);
       fileEnd = 'm4a';
-      res.contentType('audio/mp4');
+      res.contentType('audio/m4a');
       break;
     case AudioFormats.FLAC:
-      fullSong = await encode.flac(channelData, { sampleRate, channels, bitDepth: 24, compression: 5, meta: tagsObject});
-      fileEnd = 'flac';
+      fileEnd = 'flac'
       res.contentType('audio/flac');
       break;
-    default: 
+    default:
       console.error(`No process for the format '${format}'`);
-      res.status(500).send(ERROR_ON_THE_DOWNLOAD_MESSAGE);
+      console.error(ERROR_ON_THE_DOWNLOAD_MESSAGE);
       return;
   }
 
@@ -278,11 +278,11 @@ ${currentFiles.map(f => `- ${f.name}`).join('\n')}`)
     cwd: tmpArchiveDirectory
   }, [ '.' ]).then(() => console.info(`📦 Tarball created at ${tmpTarball}.`));
 
-  // TODO: extract the deletion process and put it in a different function
   console.info(`Publishing archive file and deleting previous current files...`)
   const archiveName = `archive/${oldId}.tgz`;
   await Promise.all([
     bucket.file(archiveName).save(readFileSync(tmpTarball)).then(() => console.info(`📤 Tarball saved in GCS as ${archiveName}.`)),
+    // Deletes the old current files.
     ...currentFiles.map(async f => {
       const fileName = f.name;
       return bucket.file(fileName).delete().then(() => console.info(`🗑️ ${fileName} deleted from current folder.`));

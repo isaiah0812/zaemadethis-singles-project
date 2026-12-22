@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from "express";
+import { AudioFormats, BitRates } from "../endpoints/audio";
 
 export const validateSave = (req: Request, res: Response, next: NextFunction) => {
     // Error out if the files don't show up
@@ -46,4 +47,32 @@ export const validateSave = (req: Request, res: Response, next: NextFunction) =>
     }
 
     next();
+}
+
+export const validateDownload = (req: Request, res: Response, next: NextFunction) => {
+  const { format, bitRate } = req.query;
+
+  if (!format) {
+    res.status(400).send('format required');
+    return;
+  }
+
+  if (!Object.values(AudioFormats).includes(format.toString().toLowerCase() as AudioFormats)) {
+    res.status(400).send('invalid format');
+    return;
+  }
+
+  if (format === AudioFormats.MP3) {
+    if (!bitRate) {
+      res.status(400).send('bitRate required when format is mp3');
+      return;
+    }
+  
+    if (!Object.values(BitRates).includes(parseFloat(bitRate!.toString()))) {
+      res.status(400).send('invalid bitRate');
+      return;
+    }
+  }
+
+  next();
 }
