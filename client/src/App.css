@@ -1,8 +1,8 @@
 #root {
   text-align: center;
-  padding: 4rem;
   width: 100%;
   position: relative;
+  height: 100vh;
 }
 
 #player {
@@ -104,6 +104,15 @@
   display: flex;
   flex-wrap: nowrap;
   justify-content: center;
+}
+
+#info-button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  margin: 1rem;
+  background: none;
+  border: none;
 }
 
 @media (max-width: 600px) {

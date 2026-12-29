@@ -5,6 +5,7 @@ import TimeSeeker from './components/timeSeeker';
 import VolumeSlider from './components/volumeSlider';
 import PaymentModal from './components/payment';
 import Button from './components/button';
+import { Info } from './components/icons';
 
 interface AudioFormat {
   key: string;
@@ -113,6 +114,10 @@ function App() {
     }
   };
 
+  const handleOpenInstructionModal = () => {
+    toggleInstructions(true);
+  }
+
   const handleCloseInstructionModal = (event: any) => {
     event.preventDefault();
     if (event.target === event.currentTarget) {
@@ -146,7 +151,7 @@ function App() {
               window.sessionStorage.setItem(tokenStorageName, message);
             });
             
-          // TODO change this to the title of the streamer
+          // TODO: change this to the title of the streamer
           history.replaceState({ page: 1 }, 'client', window.location.pathname);
         }
       })
@@ -155,6 +160,9 @@ function App() {
   
   return (
     <>
+      <button id="info-button" onClick={handleOpenInstructionModal}>
+        <Info size="1.5rem" />
+      </button>
       {song ? 
         <div id="player">
           <TimeSeeker song={song} />

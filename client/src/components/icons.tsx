@@ -79,3 +79,12 @@ export function VolumeMax({ size }: IconProps) {
     </svg>
   )
 }
+
+export function Info({ size }: IconProps) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="#ffffff">
+      <title>circle-info</title>
+      <path fill="#ffffff" d="M18 22H6v-2h12zM6 20H4v-2h2zm14 0h-2v-2h2zM4 18H2V6h2zm18 0h-2V6h2zm-9-1h-2v-6h2zm0-8h-2V7h2zM6 6H4V4h2zm14 0h-2V4h2zm-2-2H6V2h12z"/>
+    </svg>
+  )
+}
