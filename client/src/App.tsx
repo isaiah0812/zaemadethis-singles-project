@@ -194,8 +194,20 @@ function App() {
                 <label className="label">
                   <input type="radio" name="format" value={JSON.stringify(format)} onChange={handleFormatSelection} />
                   {format.title}
-                  <button className="info">
-                    <div className="tooltip">{format.info}</div>
+                  <button id={`${format.key}-info-button`} className="info" onClick={() => {
+                    const tooltipId = `${format.key}-tooltip`;
+                    let tooltip: HTMLElement | null;
+                    if (tooltip = document.getElementById(tooltipId)) {
+                      tooltip.remove();
+                    } else {
+                      const tooltipButton = document.getElementById(`${format.key}-info-button`);
+                      tooltip = document.createElement('div');
+                      tooltip.id = tooltipId;
+                      tooltip.classList.add('tooltip');
+                      tooltip.textContent = format.info;
+                      tooltipButton?.appendChild(tooltip);
+                    }
+                  }}>
                     <Info size="1rem" />
                   </button>
                 </label>
@@ -206,7 +218,24 @@ function App() {
                 <legend>Select Your Bit Rate</legend>
                 {...bitRates.map(rate => 
                   <label className="label">
-                    <input type="radio" name="bit-rate" value={JSON.stringify(rate)} onChange={handleBitRateSelection} /> {rate.title}
+                    <input type="radio" name="bit-rate" value={JSON.stringify(rate)} onChange={handleBitRateSelection} />
+                    {rate.title}
+                    <button id={`${rate.key}-rate-info-button`} className="info" onClick={() => {
+                      const tooltipId = `${rate.key}-rate-tooltip`;
+                      let tooltip: HTMLElement | null;
+                      if (tooltip = document.getElementById(tooltipId)) {
+                        tooltip.remove();
+                      } else {
+                        const tooltipButton = document.getElementById(`${rate.key}-rate-info-button`);
+                        tooltip = document.createElement('div');
+                        tooltip.id = tooltipId;
+                        tooltip.classList.add('tooltip');
+                        tooltip.textContent = rate.info;
+                        tooltipButton?.appendChild(tooltip);
+                      }
+                    }}>
+                      <Info size="1rem" />
+                    </button>
                   </label>
                 )}
               </fieldset>

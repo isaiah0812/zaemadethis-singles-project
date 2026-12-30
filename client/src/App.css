@@ -146,7 +146,7 @@ fieldset {
   top: 50%;
   transform: translate(100%, -50%);
   border: 0.15rem dashed #ffffff;
-  background-color: gray;
+  background-color: #4e4e4e;
   color: #ffffff;
   padding: 0.15rem;
   border-radius: 0.15rem;
@@ -161,6 +161,11 @@ fieldset {
 
   .button-group {
     flex-wrap: wrap-reverse;
+  }
+
+  fieldset {
+    margin: 0 0 1rem;
+    font-size: 0.8rem;
   }
 
 }
