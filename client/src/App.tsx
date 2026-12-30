@@ -11,12 +11,14 @@ interface AudioFormat {
   key: string;
   title: string;
   bitrates: boolean;
+  info: string;
 }
 
 interface BitRate {
   key: string;
   title: string;
   value: number;
+  info: string;
 }
 
 function App() {
@@ -26,7 +28,7 @@ function App() {
   const [ instructions, toggleInstructions ] = useState<boolean>(false);
   const [ downloadId, setDownloadId ] = useState<string>('');
   const [ selectedFormat, setSelectedFormat ] = useState<AudioFormat | undefined>(undefined);
-  const [ selectedBitRate, setSelecetedBitRate ] = useState<BitRate | undefined>(undefined);
+  const [ selectedBitRate, setSelectedBitRate ] = useState<BitRate | undefined>(undefined);
   const [ isDownloading, toggleDownloading ] = useState<boolean>(false);
 
   const tokenStorageName = 'token';
@@ -34,16 +36,19 @@ function App() {
     {
       key: 'mp3',
       title: 'MP3 - Smallest File Size',
+      info: 'Smallest file size; Best for listening anywhere',
       bitrates: true
     },
     {
       key: 'flac',
-      title: 'FLAC - Lossless Audio; Best for Listening on Windows/Linux Computer or Android Phone',
+      title: 'FLAC - Lossless Audio',
+      info: 'Lossless audio; Best for listening on Windows/Linux computers or Android phones',
       bitrates: false
     },
     {
       key: 'alac',
-      title: 'ALAC - Lossless Audio; Best for Listening on Apple Devices (Macbooks, iPhones, iMac, etc.)',
+      title: 'ALAC - Lossless Audio (Apple)',
+      info: 'Lossless audio; Best for listening on Apple devices (Macbooks, iPhones, iMac, etc.)',
       bitrates: false
     }
   ];
@@ -51,22 +56,26 @@ function App() {
   const bitRates: BitRate[] = [
     {
       key: 'low',
-      title: '160kbps - Lowest Quality, Smallest File Size',
+      title: '160kbps',
+      info: 'Lowest quality, smallest file size; For those who download a lot of music.',
       value: 160
     },
     {
       key: 'normal',
-      title: '192kbps - Normal Quality, Smaller File Size',
+      title: '192kbps',
+      info: 'Normal quality, smaller file size; For those who don\'t care about quality that much.',
       value: 192
     },
     {
       key: 'good',
-      title: '256kbps - Good Quality, Larger File Size, Same as this website\'s streaming',
+      title: '256kbps',
+      info: 'Good quality, larger file size; Same streaming quality as this website\'s audio player.',
       value: 256
     },
     {
       key: 'great',
-      title: '320kbps - Great Quality, Largest File Size That Is Not Lossy',
+      title: '320kbps',
+      info: 'Great quality, largest file size that is not lossy; For those that want near lossless quality that will always play anywhere.',
       value: 320
     }
   ];
@@ -126,6 +135,9 @@ function App() {
     }
   };
 
+  const handleFormatSelection = (event: React.ChangeEvent<HTMLInputElement>) => setSelectedFormat(JSON.parse(event.target.value));
+  const handleBitRateSelection = (event: React.ChangeEvent<HTMLInputElement>) => setSelectedBitRate(JSON.parse(event.target.value));
+
   useEffect(() => {
     fetch('http://localhost:8080/audio/stream')
       .then((response) => response.blob())
@@ -160,7 +172,7 @@ function App() {
   
   return (
     <>
-      <button id="info-button" onClick={handleOpenInstructionModal}>
+      <button id="info-button" className="info" onClick={handleOpenInstructionModal}>
         <Info size="1.5rem" />
       </button>
       {song ? 
@@ -174,37 +186,30 @@ function App() {
       : 'No Audio'}
       {payment && <PaymentModal close={closePayment} />}
       {download && (
-        <div className="modal-overlay" onClick={handleCloseDownloadModal}>
+        <div className="modal-overlay">
           <div className="modal">
-            <h3>Select Your Download Format</h3>
-            <select onChange={(e) => {
-              if (e.target.value) {
-                setSelectedFormat(JSON.parse(e.target.value));
-              } else {
-                setSelectedFormat(undefined);
-              }
-            }}>
-              <option value="">Select One...</option>
-              {...audioFormats.map(format =>
-                <option key={format.key} value={JSON.stringify(format)}>{format.title}</option>
+            <fieldset>
+              <legend>Select Your Download Format</legend>
+              {...audioFormats.map(format => 
+                <label className="label">
+                  <input type="radio" name="format" value={JSON.stringify(format)} onChange={handleFormatSelection} />
+                  {format.title}
+                  <button className="info">
+                    <div className="tooltip">{format.info}</div>
+                    <Info size="1rem" />
+                  </button>
+                </label>
               )}
-            </select>
+            </fieldset>
             {selectedFormat && selectedFormat.key === 'mp3' && (
-              <>
-                <h3>Select Your Bit Rate</h3>
-                <select onChange={(e) => {
-                  if (e.target.value) {
-                    setSelecetedBitRate(JSON.parse(e.target.value));
-                  } else {
-                    setSelecetedBitRate(undefined);
-                  }
-                }}>
-                  <option value="">Select One...</option>
-                  {...bitRates.map(rate =>
-                    <option key={rate.key} value={JSON.stringify(rate)}>{rate.title}</option>
-                  )}
-                </select>
-              </>
+              <fieldset>
+                <legend>Select Your Bit Rate</legend>
+                {...bitRates.map(rate => 
+                  <label className="label">
+                    <input type="radio" name="bit-rate" value={JSON.stringify(rate)} onChange={handleBitRateSelection} /> {rate.title}
+                  </label>
+                )}
+              </fieldset>
             )}
             <div className="button-group">
               <Button onClick={() => toggleDownloadPrompt(false)}>CANCEL</Button>
@@ -221,7 +226,7 @@ function App() {
         </div>
       )}
       {instructions && (
-        <div className="modal-overlay" onClick={handleCloseInstructionModal}>
+        <div className="modal-overlay">
           <div className="modal">
             Instructions will go here! Click outside of the modal to close.
           </div>

@@ -3,6 +3,7 @@
   width: 100%;
   position: relative;
   height: 100vh;
+  padding: 0 4rem;
 }
 
 #player {
@@ -106,13 +107,51 @@
   justify-content: center;
 }
 
+.info {
+  background: none;
+  border: none;
+  position: relative;
+}
+
 #info-button {
   position: absolute;
   right: 0;
   top: 0;
   margin: 1rem;
-  background: none;
-  border: none;
+}
+
+fieldset {
+  border: 0.25rem dotted #ffffff;
+  text-align: left;
+  border-radius: 0.15rem;
+  font-size: 1rem;
+  margin: 0 1rem 1rem;
+  font-family: 'Silkscreen';
+
+  legend {
+    font-size: 1rem;
+    font-family: 'Press Start 2P'
+  }
+}
+
+.label {
+  display: block;
+}
+
+.tooltip {
+  font-family: 'Silkscreen';
+  font-size: 0.6rem;
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translate(100%, -50%);
+  border: 0.15rem dashed #ffffff;
+  background-color: gray;
+  color: #ffffff;
+  padding: 0.15rem;
+  border-radius: 0.15rem;
+  width: 6rem;
+  z-index: 2000;
 }
 
 @media (max-width: 600px) {
