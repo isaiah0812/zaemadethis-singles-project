@@ -121,10 +121,11 @@
 }
 
 fieldset {
+  --font-size: 1rem;
   border: 0.25rem dotted #ffffff;
   text-align: left;
   border-radius: 0.15rem;
-  font-size: 1rem;
+  font-size: var(--font-size);
   margin: 0 1rem 1rem;
   font-family: 'Silkscreen';
 
@@ -132,10 +133,27 @@ fieldset {
     font-size: 1rem;
     font-family: 'Press Start 2P'
   }
+  
+  input[type="radio"] {
+    width: var(--font-size);
+    height: var(--font-size);
+
+    &::before {
+      width: calc(0.55 * var(--font-size));
+      height: calc(0.55 * var(--font-size));
+    }
+  }
 }
 
 .label {
-  display: block;
+  display: grid;
+  grid-template-columns: 1rem fit-content(100%) 1rem;
+  gap: 0.5rem;
+  cursor: pointer;
+
+  & > .info {
+    transform: translate(-0.25rem, 0.15rem);
+  }
 }
 
 .tooltip {
@@ -153,6 +171,32 @@ fieldset {
   width: 6rem;
   z-index: 2000;
 }
+  
+input[type="radio"] {
+  appearance: none;
+  font-family: inherit;
+  background-color: transparent;
+  border: 0.15rem dotted #ffffff;
+  border-radius: 50%;
+  transform: translate(-0.075rem, 0.075rem);
+  display: grid;
+  place-content: center;
+
+  &::before {
+    content: "";
+    border-radius: 50%;
+    transform: scale(0);
+    box-shadow: inset 1rem 1rem #0f90cc;
+  }
+
+  &:checked {
+    border-style: solid;
+
+    &::before {
+      transform: scale(1);
+    }
+  }
+}
 
 @media (max-width: 600px) {
   #player {
@@ -164,8 +208,13 @@ fieldset {
   }
 
   fieldset {
+    --font-size: 0.8rem;
     margin: 0 0 1rem;
-    font-size: 0.8rem;
+    font-size: var(--font-size);
+
+    input[type="radio"] {
+      font-size: var(--font-size);
+    }
   }
 
 }
