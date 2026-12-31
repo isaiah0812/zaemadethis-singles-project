@@ -2,7 +2,6 @@ import express, { Request, Response } from 'express';
 import { stripe } from '../config/stripe';
 import { current_id } from '../tools/utils';
 import jwt from 'jsonwebtoken';
-// import 'dotenv/config';
 import { email } from '../config/email';
 
 const payments = express();
