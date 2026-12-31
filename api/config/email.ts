@@ -1,8 +1,8 @@
 import nodemailer from 'nodemailer';
 
 export const email = nodemailer.createTransport({
-    host: 'host.docker.internal',
-    port: 1025,
+    host: process.env.SMTP_HOST,
+    port: process.env.SMTP_PORT,
     secure: false,
     auth: {
         user: 'stripe@example.com',

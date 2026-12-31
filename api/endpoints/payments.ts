@@ -2,7 +2,7 @@ import express, { Request, Response } from 'express';
 import { stripe } from '../config/stripe';
 import { current_id } from '../tools/utils';
 import jwt from 'jsonwebtoken';
-import 'dotenv/config';
+// import 'dotenv/config';
 import { email } from '../config/email';
 
 const payments = express();
@@ -19,7 +19,7 @@ payments.post('/start-payment', async (req: Request<any, any, StartPaymentReques
   const session = await stripe.checkout.sessions.create({
     ui_mode: 'elements',
     mode: 'payment',
-    return_url: `http://localhost:3000?session_id={CHECKOUT_SESSION_ID}&song_id=${current_id}`,
+    return_url: `${process.env.STREAMER_URL}?session_id={CHECKOUT_SESSION_ID}&song_id=${current_id}`,
     line_items: [
         {
             price_data: {
@@ -106,7 +106,7 @@ payments.post('/send-link-email', express.raw({type: 'application/json'}), async
 
 <p>Use the link below to access your download whenever you would like.</p>
 
-<a href="http://localhost:3000?session_id=${session.id}&song_id=${current_id}">http://localhost:3000?session_id=${session.id}&song_id=${current_id}</a>
+<a href="${process.env.STREAMER_URL}?session_id=${session.id}&song_id=${current_id}">${process.env.STREAMER_URL}?session_id=${session.id}&song_id=${current_id}</a>
 
 <p>Thank you for supporting me!</p>
 

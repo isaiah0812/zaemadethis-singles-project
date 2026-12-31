@@ -1,5 +1,5 @@
 import express, { Request, Response } from 'express';
-import 'dotenv/config';
+// import 'dotenv/config';
 import { mkdir } from 'node:fs';
 import cors from 'cors';
 import blog from './endpoints/blog';

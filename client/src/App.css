@@ -6,6 +6,13 @@
   padding: 0 4rem;
 }
 
+#no-audio {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
 #player {
   --player-padding: min(2rem, 4%);
   --player-width: calc(90% - var(--player-padding) * 2);
@@ -84,6 +91,7 @@
   font-family: "Press Start 2P", system-ui, -apple-system;
   position: relative;
   min-height: 4.5rem;
+  position: relative;
 
   &:active {
     transform: translate(-0.25rem, 0.25rem);

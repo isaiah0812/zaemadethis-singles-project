@@ -58,7 +58,7 @@ export default function PaymentModal({ close }: PaymentProps) {
       headers
     };
 
-    fetch('http://localhost:8080/payments/start-payment', options)
+    fetch(`${import.meta.env.VITE_API_URL}/payments/start-payment`, options)
       .then(res => res.text())
       .then(data => {
         setClientSecret(data);
@@ -68,7 +68,7 @@ export default function PaymentModal({ close }: PaymentProps) {
   };
 
   return(
-    <div className="modal-overlay" onClick={handleClose}>
+    <div className="modal-overlay">
       {state === 'selection' && (
         <div className="modal">
           <h1 className="title">PAY WHAT YOU WANT</h1>

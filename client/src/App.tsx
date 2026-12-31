@@ -93,7 +93,7 @@ function App() {
     const headers = new Headers();
     headers.append('Authorization', `Bearer ${window.sessionStorage.getItem(tokenStorageName)}`);
     
-    fetch(`http://localhost:8080/audio/${downloadId}/download?format=${selectedFormat.key}${selectedFormat?.bitrates ? `&bitRate=${selectedBitRate!.value}` : ''}`, { headers })
+    fetch(`${import.meta.env.VITE_API_URL}/audio/${downloadId}/download?format=${selectedFormat.key}${selectedFormat?.bitrates ? `&bitRate=${selectedBitRate!.value}` : ''}`, { headers })
       .then(res => res.blob())
       .then(blob => {
         toggleDownloadPrompt(false);
@@ -115,31 +115,15 @@ function App() {
       });
   }
 
-  const handleCloseDownloadModal = (event: any) => {
-    event.preventDefault();
-    if (event.target === event.currentTarget) {
-
-      toggleDownloadPrompt(false);
-    }
-  };
-
   const handleOpenInstructionModal = () => {
     toggleInstructions(true);
   }
-
-  const handleCloseInstructionModal = (event: any) => {
-    event.preventDefault();
-    if (event.target === event.currentTarget) {
-
-      toggleInstructions(false);
-    }
-  };
 
   const handleFormatSelection = (event: React.ChangeEvent<HTMLInputElement>) => setSelectedFormat(JSON.parse(event.target.value));
   const handleBitRateSelection = (event: React.ChangeEvent<HTMLInputElement>) => setSelectedBitRate(JSON.parse(event.target.value));
 
   useEffect(() => {
-    fetch('http://localhost:8080/audio/stream')
+    fetch(`${import.meta.env.VITE_API_URL}/audio/stream`)
       .then((response) => response.blob())
       .then(b => {
         const audio = new Audio();
@@ -150,7 +134,7 @@ function App() {
 
         const params = new URLSearchParams(window.location.search);
         if (params.has('session_id') && params.has('song_id')) {
-          fetch(`http://localhost:8080/payments/verify-payment/${params.get('session_id')}?song_id=${params.get('song_id')}`)
+          fetch(`${import.meta.env.VITE_API_URL}/payments/verify-payment/${params.get('session_id')}?song_id=${params.get('song_id')}`)
             .then(async (res) => {
               const message = await res.text();
               if (!res.ok) {
@@ -183,7 +167,7 @@ function App() {
             <DownloadButton onClick={openPayment} />
           </div>
         </div>
-      : 'No Audio'}
+      : <div id="no-audio">No Audio</div>}
       {payment && <PaymentModal close={closePayment} />}
       {download && (
         <div className="modal-overlay">
@@ -258,6 +242,7 @@ function App() {
         <div className="modal-overlay">
           <div className="modal">
             Instructions will go here! Click outside of the modal to close.
+            <Button onClick={() => toggleInstructions(false)} style={{ alignSelf: 'center' }}>CLOSE</Button>
           </div>
         </div>
       )}

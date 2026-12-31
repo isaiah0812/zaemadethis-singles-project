@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import jwt, { TokenExpiredError } from 'jsonwebtoken';
-import 'dotenv/config';
+// import 'dotenv/config';
 
 export const verifyJwt = (req: Request, res: Response, next: NextFunction) => {
   const token = req.headers.authorization;

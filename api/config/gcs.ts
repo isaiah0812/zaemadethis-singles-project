@@ -2,7 +2,7 @@ import { Bucket, Storage, StorageOptions } from '@google-cloud/storage';
 import os from 'node:os';
 
 // GCS Config
-const gcs_api = 'http://host.docker.internal:4443'
+const gcs_api = process.env.GCS_URL ?? '';
 const gcs_connection_options: StorageOptions = {
   apiEndpoint: gcs_api,
   projectId: 'test'
